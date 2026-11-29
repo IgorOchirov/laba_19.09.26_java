@@ -2,10 +2,12 @@ package bank;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AccountUtilsTest {
 
@@ -46,5 +48,42 @@ class AccountUtilsTest {
     @Test
     void totalBalanceOfEmptyListIsZero() {
         assertEquals(0, AccountUtils.totalBalance(List.<BankAccount>of()), 0.0001);
+    }
+
+    @Test
+    void addDemoDebitAccountsWorksWithDebitAccountList() {
+        List<DebitAccount> target = new ArrayList<>();
+
+        AccountUtils.addDemoDebitAccounts(target);
+
+        assertDemoAccounts(target);
+    }
+
+    @Test
+    void addDemoDebitAccountsWorksWithBankAccountList() {
+        List<BankAccount> target = new ArrayList<>();
+
+        AccountUtils.addDemoDebitAccounts(target);
+
+        assertDemoAccounts(target);
+    }
+
+    @Test
+    void addDemoDebitAccountsWorksWithObjectList() {
+        List<Object> target = new ArrayList<>();
+
+        AccountUtils.addDemoDebitAccounts(target);
+
+        assertDemoAccounts(target);
+    }
+
+    private void assertDemoAccounts(List<?> values) {
+        assertEquals(2, values.size());
+        for (Object value : values) {
+            assertTrue(value instanceof DebitAccount);
+        }
+
+        Object first = values.get(0);
+        assertEquals("Ivan", ((DebitAccount) first).getOwner());
     }
 }

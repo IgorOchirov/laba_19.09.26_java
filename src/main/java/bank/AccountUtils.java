@@ -14,4 +14,9 @@ public final class AccountUtils {
         }
         return total;
     }
+
+    public static void addDemoDebitAccounts(List<? super DebitAccount> target) {
+        target.add(new DebitAccount(new AccountNumber("5555555555"), "Ivan", 1_000));
+        target.add(new DebitAccount(new AccountNumber("6666666666"), "Petr", 2_000));
+    }
 }
