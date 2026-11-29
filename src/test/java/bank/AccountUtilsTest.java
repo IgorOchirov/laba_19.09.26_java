@@ -1,0 +1,50 @@
+package bank;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class AccountUtilsTest {
+
+    @Test
+    void totalBalanceWorksWithDifferentAccountLists() {
+        List<BankAccount> accounts = List.of(
+                new DebitAccount(new AccountNumber("1111111111"), "Ivan", 1_000)
+        );
+        List<DebitAccount> debitAccounts = List.of(
+                new DebitAccount(new AccountNumber("2222222222"), "Petr", 2_000)
+        );
+        List<SavingsAccount> savingsAccounts = List.of(
+                new SavingsAccount(new AccountNumber("3333333333"), "Anna", 3_000, 500)
+        );
+        List<CreditAccount> creditAccounts = List.of(
+                new CreditAccount(new AccountNumber("4444444444"), "Oleg", 4_000, 10_000)
+        );
+
+        assertAll(
+                () -> assertEquals(1_000, AccountUtils.totalBalance(accounts), 0.0001),
+                () -> assertEquals(2_000, AccountUtils.totalBalance(debitAccounts), 0.0001),
+                () -> assertEquals(3_000, AccountUtils.totalBalance(savingsAccounts), 0.0001),
+                () -> assertEquals(4_000, AccountUtils.totalBalance(creditAccounts), 0.0001)
+        );
+    }
+
+    @Test
+    void totalBalanceSumsAllAccounts() {
+        List<BankAccount> accounts = List.of(
+                new DebitAccount(new AccountNumber("1111111111"), "Ivan", 1_000),
+                new SavingsAccount(new AccountNumber("2222222222"), "Petr", 2_000, 500),
+                new CreditAccount(new AccountNumber("3333333333"), "Anna", 3_000, 5_000)
+        );
+
+        assertEquals(6_000, AccountUtils.totalBalance(accounts), 0.0001);
+    }
+
+    @Test
+    void totalBalanceOfEmptyListIsZero() {
+        assertEquals(0, AccountUtils.totalBalance(List.<BankAccount>of()), 0.0001);
+    }
+}
