@@ -7,6 +7,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AccountUtilsTest {
@@ -75,6 +77,41 @@ class AccountUtilsTest {
         AccountUtils.addDemoDebitAccounts(target);
 
         assertDemoAccounts(target);
+    }
+
+    @Test
+    void richestKeepsConcreteAccountType() {
+        DebitAccount first = new DebitAccount(new AccountNumber("7777777777"), "Ivan", 1_000);
+        DebitAccount second = new DebitAccount(new AccountNumber("8888888888"), "Petr", 5_000);
+        List<DebitAccount> values = List.of(first, second);
+
+        DebitAccount richest = AccountUtils.richest(values);
+
+        assertSame(second, richest);
+    }
+
+    @Test
+    void richestRejectsEmptyList() {
+        List<DebitAccount> values = List.of();
+
+        assertThrows(IllegalArgumentException.class, () -> AccountUtils.richest(values));
+    }
+
+    @Test
+    void richestReturnsSingleAccount() {
+        DebitAccount account = new DebitAccount(new AccountNumber("7777777777"), "Ivan", 1_000);
+
+        assertSame(account, AccountUtils.richest(List.of(account)));
+    }
+
+    @Test
+    void richestReturnsFirstAccountWhenBalancesAreEqual() {
+        DebitAccount first = new DebitAccount(new AccountNumber("7777777777"), "Ivan", 5_000);
+        DebitAccount second = new DebitAccount(new AccountNumber("8888888888"), "Petr", 5_000);
+
+        DebitAccount richest = AccountUtils.richest(List.of(first, second));
+
+        assertSame(first, richest);
     }
 
     private void assertDemoAccounts(List<?> values) {

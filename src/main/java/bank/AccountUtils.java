@@ -19,4 +19,18 @@ public final class AccountUtils {
         target.add(new DebitAccount(new AccountNumber("5555555555"), "Ivan", 1_000));
         target.add(new DebitAccount(new AccountNumber("6666666666"), "Petr", 2_000));
     }
+
+    public static <T extends BankAccount> T richest(List<T> accounts) {
+        if (accounts == null || accounts.isEmpty()) {
+            throw new IllegalArgumentException("Account list must not be empty");
+        }
+
+        T richest = accounts.get(0);
+        for (T account : accounts) {
+            if (account.getBalance() > richest.getBalance()) {
+                richest = account;
+            }
+        }
+        return richest;
+    }
 }
