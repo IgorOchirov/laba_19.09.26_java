@@ -17,7 +17,7 @@ class TransferServiceTest {
     void transferMovesMoneyBetweenAccounts() {
         // Arrange
         FakeNotificationService notifications = new FakeNotificationService();
-        TransferService service = new TransferService(new NoCommission(), notifications);
+        TransferService service = createService(new NoCommission(), notifications);
         BankAccount from = new DebitAccount(new AccountNumber("4000000001"), "Иванов", 10_000);
         BankAccount to = new DebitAccount(new AccountNumber("4000000002"), "Петров", 2_000);
 
@@ -37,7 +37,7 @@ class TransferServiceTest {
     void negativeTransferThrowsException() {
         // Arrange
         FakeNotificationService notifications = new FakeNotificationService();
-        TransferService service = new TransferService(new NoCommission(), notifications);
+        TransferService service = createService(new NoCommission(), notifications);
         BankAccount from = new DebitAccount(new AccountNumber("4000000001"), "Иванов", 10_000);
         BankAccount to = new DebitAccount(new AccountNumber("4000000002"), "Петров", 2_000);
 
@@ -55,7 +55,7 @@ class TransferServiceTest {
     void zeroTransferThrowsException() {
         // Arrange
         FakeNotificationService notifications = new FakeNotificationService();
-        TransferService service = new TransferService(new NoCommission(), notifications);
+        TransferService service = createService(new NoCommission(), notifications);
         BankAccount from = new DebitAccount(new AccountNumber("4000000001"), "Иванов", 10_000);
         BankAccount to = new DebitAccount(new AccountNumber("4000000002"), "Петров", 2_000);
 
@@ -73,7 +73,7 @@ class TransferServiceTest {
     void transferToSameAccountThrowsException() {
         // Arrange
         FakeNotificationService notifications = new FakeNotificationService();
-        TransferService service = new TransferService(new NoCommission(), notifications);
+        TransferService service = createService(new NoCommission(), notifications);
         BankAccount account = new DebitAccount(new AccountNumber("4000000001"), "Иванов", 10_000);
 
         // Act / Assert
@@ -89,7 +89,7 @@ class TransferServiceTest {
     void transferWithoutEnoughMoneyThrowsException() {
         // Arrange
         FakeNotificationService notifications = new FakeNotificationService();
-        TransferService service = new TransferService(new NoCommission(), notifications);
+        TransferService service = createService(new NoCommission(), notifications);
         BankAccount from = new DebitAccount(new AccountNumber("4000000001"), "Иванов", 1_000);
         BankAccount to = new DebitAccount(new AccountNumber("4000000002"), "Петров", 2_000);
 
@@ -110,7 +110,7 @@ class TransferServiceTest {
     void transferOverLimitThrowsException() {
         // Arrange
         FakeNotificationService notifications = new FakeNotificationService();
-        TransferService service = new TransferService(new NoCommission(), notifications);
+        TransferService service = createService(new NoCommission(), notifications);
         BankAccount from = new DebitAccount(new AccountNumber("4000000001"), "Иванов", 100_000);
         BankAccount to = new DebitAccount(new AccountNumber("4000000002"), "Петров", 0);
 
@@ -131,7 +131,7 @@ class TransferServiceTest {
     void percentCommissionIsDeductedFromSenderOnly() {
         // Arrange
         FakeNotificationService notifications = new FakeNotificationService();
-        TransferService service = new TransferService(new PercentCommission(1), notifications);
+        TransferService service = createService(new PercentCommission(1), notifications);
         BankAccount from = new DebitAccount(new AccountNumber("4000000001"), "Иванов", 10_100);
         BankAccount to = new DebitAccount(new AccountNumber("4000000002"), "Петров", 0);
 
@@ -150,7 +150,7 @@ class TransferServiceTest {
     void recipientReceivesExactlyTransferAmountWithoutCommission() {
         // Arrange
         FakeNotificationService notifications = new FakeNotificationService();
-        TransferService service = new TransferService(new NoCommission(), notifications);
+        TransferService service = createService(new NoCommission(), notifications);
         BankAccount from = new DebitAccount(new AccountNumber("4000000001"), "Иванов", 10_000);
         BankAccount to = new DebitAccount(new AccountNumber("4000000002"), "Петров", 500);
 
@@ -165,7 +165,7 @@ class TransferServiceTest {
     void transferFailsWhenSenderCannotPayCommission() {
         // Arrange
         FakeNotificationService notifications = new FakeNotificationService();
-        TransferService service = new TransferService(new PercentCommission(1), notifications);
+        TransferService service = createService(new PercentCommission(1), notifications);
         BankAccount from = new DebitAccount(new AccountNumber("4000000001"), "Иванов", 10_000);
         BankAccount to = new DebitAccount(new AccountNumber("4000000002"), "Петров", 2_000);
 
@@ -183,7 +183,7 @@ class TransferServiceTest {
     void failedTransferDoesNotChangeBalances() {
         // Arrange
         FakeNotificationService notifications = new FakeNotificationService();
-        TransferService service = new TransferService(new NoCommission(), notifications);
+        TransferService service = createService(new NoCommission(), notifications);
         BankAccount from = new DebitAccount(new AccountNumber("4000000001"), "Иванов", 1_000);
         BankAccount to = new DebitAccount(new AccountNumber("4000000002"), "Петров", 2_000);
 
@@ -203,7 +203,7 @@ class TransferServiceTest {
     void transferFromDebitToDebitAccount() {
         // Arrange
         FakeNotificationService notifications = new FakeNotificationService();
-        TransferService service = new TransferService(new NoCommission(), notifications);
+        TransferService service = createService(new NoCommission(), notifications);
         BankAccount from = new DebitAccount(new AccountNumber("4000000005"), "Иванов", 10_000);
         BankAccount to = new DebitAccount(new AccountNumber("4000000006"), "Петров", 2_000);
 
@@ -221,7 +221,7 @@ class TransferServiceTest {
     void transferFromDebitToSavingsAccount() {
         // Arrange
         FakeNotificationService notifications = new FakeNotificationService();
-        TransferService service = new TransferService(new NoCommission(), notifications);
+        TransferService service = createService(new NoCommission(), notifications);
         BankAccount from = new DebitAccount(new AccountNumber("4000000005"), "Иванов", 5_000);
         BankAccount to = new SavingsAccount(new AccountNumber("4000000007"), "Петров", 2_000, 500);
 
@@ -239,7 +239,7 @@ class TransferServiceTest {
     void transferFromCreditToDebitAccount() {
         // Arrange
         FakeNotificationService notifications = new FakeNotificationService();
-        TransferService service = new TransferService(new NoCommission(), notifications);
+        TransferService service = createService(new NoCommission(), notifications);
         BankAccount from = new CreditAccount(new AccountNumber("4000000003"), "Сидоров", 1_000, 5_000);
         BankAccount to = new DebitAccount(new AccountNumber("4000000004"), "Петров", 2_000);
 
@@ -258,7 +258,7 @@ class TransferServiceTest {
     void transferFromSavingsToDebitAccount() {
         // Arrange
         FakeNotificationService notifications = new FakeNotificationService();
-        TransferService service = new TransferService(new NoCommission(), notifications);
+        TransferService service = createService(new NoCommission(), notifications);
         BankAccount from = new SavingsAccount(new AccountNumber("4000000007"), "Петров", 5_000, 1_000);
         BankAccount to = new DebitAccount(new AccountNumber("4000000005"), "Иванов", 1_000);
 
@@ -269,6 +269,43 @@ class TransferServiceTest {
         assertAll(
                 () -> assertEquals(2_000, from.getBalance(), 0.0001),
                 () -> assertEquals(4_000, to.getBalance(), 0.0001)
+        );
+    }
+
+    @Test
+    void transferFromBlockedAccountThrowsException() {
+        // Arrange
+        FakeNotificationService notifications = new FakeNotificationService();
+        BlockedAccountRegistry blockedAccounts = new BlockedAccountRegistry();
+        TransferService service = new TransferService(
+                new NoCommission(),
+                notifications,
+                blockedAccounts
+        );
+        BankAccount from = new DebitAccount(new AccountNumber("4000000001"), "Иванов", 10_000);
+        BankAccount to = new DebitAccount(new AccountNumber("4000000002"), "Петров", 2_000);
+        blockedAccounts.block(from.getNumber());
+
+        // Act
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> service.transfer(from, to, 1_000));
+
+        // Assert
+        assertAll(
+                () -> assertEquals("Source account is blocked", exception.getMessage()),
+                () -> assertEquals(10_000, from.getBalance(), 0.0001),
+                () -> assertEquals(2_000, to.getBalance(), 0.0001),
+                () -> assertEquals(0, notifications.getNotificationCount())
+        );
+    }
+
+    private TransferService createService(
+            CommissionPolicy commissionPolicy,
+            NotificationService notifications) {
+        return new TransferService(
+                commissionPolicy,
+                notifications,
+                new BlockedAccountRegistry()
         );
     }
 
