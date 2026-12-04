@@ -51,6 +51,36 @@ class TransactionJournalTest {
     }
 
     @Test
+    void removeRejectedDeletesOnlyRejectedTransactions() {
+        TransactionJournal journal = new TransactionJournal();
+        Transaction first = transaction(1L, 1_000, TransactionStatus.SUCCESS);
+        Transaction rejected = transaction(2L, 2_000, TransactionStatus.REJECTED);
+        Transaction second = transaction(3L, 3_000, TransactionStatus.SUCCESS);
+        journal.add(first);
+        journal.add(rejected);
+        journal.add(second);
+
+        journal.removeRejected();
+
+        List<Transaction> all = journal.findAll();
+        assertAll(
+                () -> assertEquals(2, journal.size()),
+                () -> assertSame(first, all.get(0)),
+                () -> assertSame(second, all.get(1))
+        );
+    }
+
+    @Test
+    void removeRejectedKeepsJournalWithoutRejectedEntries() {
+        TransactionJournal journal = new TransactionJournal();
+        journal.add(transaction(1L, 1_000, TransactionStatus.SUCCESS));
+
+        journal.removeRejected();
+
+        assertEquals(1, journal.size());
+    }
+
+    @Test
     void returnedListDoesNotExposeInternalState() {
         TransactionJournal journal = new TransactionJournal();
         journal.add(transaction(1L, 1_000, TransactionStatus.SUCCESS));
