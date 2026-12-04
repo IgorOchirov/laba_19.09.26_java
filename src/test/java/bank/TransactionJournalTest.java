@@ -7,6 +7,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TransactionJournalTest {
 
@@ -91,12 +92,82 @@ class TransactionJournalTest {
         assertEquals(1, journal.size());
     }
 
+    @Test
+    void addUpdatesBothJournalAndIndex() {
+        TransactionJournal journal = new TransactionJournal();
+        AccountNumber number = new AccountNumber("1111111111");
+        Transaction transaction = transaction(1L, number, TransactionStatus.SUCCESS);
+
+        journal.add(transaction);
+
+        assertAll(
+                () -> assertTrue(journal.findAll().contains(transaction)),
+                () -> assertTrue(journal.findByAccount(number).contains(transaction))
+        );
+    }
+
+    @Test
+    void findByAccountReturnsOnlyMatchingAccount() {
+        TransactionJournal journal = new TransactionJournal();
+        AccountNumber first = new AccountNumber("1111111111");
+        AccountNumber second = new AccountNumber("2222222222");
+        Transaction firstTx = transaction(1L, first, TransactionStatus.SUCCESS);
+        Transaction secondTx = transaction(2L, second, TransactionStatus.SUCCESS);
+        journal.add(firstTx);
+        journal.add(secondTx);
+
+        List<Transaction> found = journal.findByAccount(first);
+
+        assertAll(
+                () -> assertEquals(1, found.size()),
+                () -> assertSame(firstTx, found.get(0))
+        );
+    }
+
+    @Test
+    void findByAccountUsesEqualAccountNumbers() {
+        TransactionJournal journal = new TransactionJournal();
+        AccountNumber stored = new AccountNumber("1111111111");
+        AccountNumber lookup = new AccountNumber("1111111111");
+        journal.add(transaction(1L, stored, TransactionStatus.SUCCESS));
+
+        assertEquals(1, journal.findByAccount(lookup).size());
+    }
+
+    @Test
+    void removeRejectedKeepsIndexConsistent() {
+        TransactionJournal journal = new TransactionJournal();
+        AccountNumber number = new AccountNumber("1111111111");
+        Transaction success = transaction(1L, number, TransactionStatus.SUCCESS);
+        Transaction rejected = transaction(2L, number, TransactionStatus.REJECTED);
+        journal.add(success);
+        journal.add(rejected);
+
+        journal.removeRejected();
+
+        assertAll(
+                () -> assertEquals(1, journal.size()),
+                () -> assertEquals(1, journal.findByAccount(number).size()),
+                () -> assertSame(success, journal.findByAccount(number).get(0))
+        );
+    }
+
     private Transaction transaction(long id, double amount, TransactionStatus status) {
         return new Transaction(
                 id,
                 TransactionType.TRANSFER,
                 new AccountNumber("1111111111"),
                 amount,
+                status
+        );
+    }
+
+    private Transaction transaction(long id, AccountNumber number, TransactionStatus status) {
+        return new Transaction(
+                id,
+                TransactionType.TRANSFER,
+                number,
+                1_000,
                 status
         );
     }
