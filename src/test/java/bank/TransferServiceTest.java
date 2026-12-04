@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -280,7 +281,8 @@ class TransferServiceTest {
         TransferService service = new TransferService(
                 new NoCommission(),
                 notifications,
-                blockedAccounts
+                blockedAccounts,
+                new TransactionJournal()
         );
         BankAccount from = new DebitAccount(new AccountNumber("4000000001"), "Иванов", 10_000);
         BankAccount to = new DebitAccount(new AccountNumber("4000000002"), "Петров", 2_000);
@@ -305,8 +307,57 @@ class TransferServiceTest {
         return new TransferService(
                 commissionPolicy,
                 notifications,
-                new BlockedAccountRegistry()
+                new BlockedAccountRegistry(),
+                new TransactionJournal()
         );
+    }
+
+    @Test
+    void successfulTransferIsWrittenToJournal() {
+        // Arrange
+        FakeNotificationService notifications = new FakeNotificationService();
+        TransactionJournal journal = new TransactionJournal();
+        TransferService service = new TransferService(
+                new NoCommission(),
+                notifications,
+                new BlockedAccountRegistry(),
+                journal
+        );
+        BankAccount from = new DebitAccount(new AccountNumber("4000000001"), "Иванов", 10_000);
+        BankAccount to = new DebitAccount(new AccountNumber("4000000002"), "Петров", 2_000);
+
+        // Act
+        service.transfer(from, to, 3_000);
+
+        // Assert
+        List<Transaction> transactions = journal.findAll();
+        assertAll(
+                () -> assertEquals(1, journal.size()),
+                () -> assertEquals(TransactionType.TRANSFER, transactions.get(0).type()),
+                () -> assertEquals(from.getNumber(), transactions.get(0).account()),
+                () -> assertEquals(3_000, transactions.get(0).amount(), 0.0001),
+                () -> assertEquals(TransactionStatus.SUCCESS, transactions.get(0).status())
+        );
+    }
+
+    @Test
+    void failedTransferIsNotWrittenToJournal() {
+        // Arrange
+        FakeNotificationService notifications = new FakeNotificationService();
+        TransactionJournal journal = new TransactionJournal();
+        TransferService service = new TransferService(
+                new NoCommission(),
+                notifications,
+                new BlockedAccountRegistry(),
+                journal
+        );
+        BankAccount from = new DebitAccount(new AccountNumber("4000000001"), "Иванов", 1_000);
+        BankAccount to = new DebitAccount(new AccountNumber("4000000002"), "Петров", 2_000);
+
+        // Act / Assert
+        assertThrows(InsufficientFundsException.class,
+                () -> service.transfer(from, to, 5_000));
+        assertEquals(0, journal.size());
     }
 
     @Test
