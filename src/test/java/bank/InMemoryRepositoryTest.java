@@ -2,9 +2,12 @@ package bank;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -27,6 +30,18 @@ class InMemoryRepositoryTest {
                 () -> assertTrue(repository.existsById(account.getId())),
                 () -> assertEquals(1, repository.size())
         );
+    }
+
+    @Test
+    void sizeIncreasesAfterSavingNewId() {
+        InMemoryRepository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
+        BankAccount first = new DebitAccount(new AccountNumber("1111111111"), "Ivan", 1_000);
+        BankAccount second = new DebitAccount(new AccountNumber("2222222222"), "Petr", 2_000);
+
+        repository.save(first);
+        repository.save(second);
+
+        assertEquals(2, repository.size());
     }
 
     @Test
@@ -54,11 +69,11 @@ class InMemoryRepositoryTest {
     }
 
     @Test
-    void findUnknownIdThrowsException() {
+    void findUnknownIdReturnsNull() {
         InMemoryRepository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
         AccountNumber unknown = new AccountNumber("9999999999");
 
-        assertThrows(EntityNotFoundException.class, () -> repository.findById(unknown));
+        assertNull(repository.findById(unknown));
     }
 
     @Test
@@ -71,6 +86,55 @@ class InMemoryRepositoryTest {
         ));
 
         assertFalse(repository.existsById(new AccountNumber("9999999999")));
+    }
+
+    @Test
+    void deleteByIdRemovesExistingAccount() {
+        InMemoryRepository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
+        BankAccount account = new DebitAccount(new AccountNumber("1111111111"), "Ivan", 1_000);
+        repository.save(account);
+
+        assertAll(
+                () -> assertTrue(repository.deleteById(account.getId())),
+                () -> assertNull(repository.findById(account.getId())),
+                () -> assertEquals(0, repository.size())
+        );
+    }
+
+    @Test
+    void deleteByIdReturnsFalseForUnknownId() {
+        InMemoryRepository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
+
+        assertFalse(repository.deleteById(new AccountNumber("9999999999")));
+    }
+
+    @Test
+    void findAllReturnsAllSavedValues() {
+        InMemoryRepository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
+        BankAccount first = new DebitAccount(new AccountNumber("1111111111"), "Ivan", 1_000);
+        BankAccount second = new SavingsAccount(new AccountNumber("2222222222"), "Petr", 2_000, 500);
+
+        repository.save(first);
+        repository.save(second);
+
+        List<BankAccount> all = repository.findAll();
+
+        assertAll(
+                () -> assertEquals(2, all.size()),
+                () -> assertTrue(all.contains(first)),
+                () -> assertTrue(all.contains(second))
+        );
+    }
+
+    @Test
+    void findAllReturnsCopy() {
+        InMemoryRepository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
+        repository.save(new DebitAccount(new AccountNumber("1111111111"), "Ivan", 1_000));
+
+        List<BankAccount> all = repository.findAll();
+        all.clear();
+
+        assertEquals(1, repository.size());
     }
 
     @Test
