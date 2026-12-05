@@ -1,8 +1,10 @@
 package bank;
 
+import bank.annotations.Audited;
 import bank.domain.*;
 import bank.ports.*;
 
+@Audited
 public class TransferService {
 
     private static final double TRANSFER_LIMIT = 50_000;

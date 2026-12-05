@@ -1,6 +1,7 @@
 package bank;
 
 import bank.adapters.RepositoryAccountAdapter;
+import bank.annotations.RequiresRole;
 import bank.application.AccountService;
 import bank.application.TransferApplicationService;
 import bank.domain.*;
@@ -45,6 +46,7 @@ public class BankService {
         return accountService.find(number).orElse(null);
     }
 
+    @RequiresRole("ADMIN")
     public boolean closeAccount(AccountNumber number) {
         return accountService.close(number);
     }
