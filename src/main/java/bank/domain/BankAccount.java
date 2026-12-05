@@ -22,14 +22,14 @@ public abstract class BankAccount implements Identifiable<AccountNumber> {
         this.balance = initialBalance;
     }
 
-    public void deposit(double amount) {
+    public synchronized void deposit(double amount) {
         if (amount <= 0) {
             throw new IllegalArgumentException("Amount must be positive");
         }
         increaseBalance(amount);
     }
 
-    public void withdraw(double amount) {
+    public synchronized void withdraw(double amount) {
         if (amount <= 0) {
             throw new IllegalArgumentException("Amount must be positive");
         }
@@ -41,7 +41,7 @@ public abstract class BankAccount implements Identifiable<AccountNumber> {
 
     protected abstract double getAvailableAmount();
 
-    public double getBalance() {
+    public synchronized double getBalance() {
         return balance;
     }
 
@@ -59,7 +59,7 @@ public abstract class BankAccount implements Identifiable<AccountNumber> {
     }
 
     @Override
-    public String toString() {
+    public synchronized String toString() {
         return getClass().getSimpleName() + "{\n" +
                 " number='" + number.value() + "',\n" +
                 " owner='" + owner + "',\n" +
@@ -85,11 +85,11 @@ public abstract class BankAccount implements Identifiable<AccountNumber> {
         return number.hashCode();
     }
 
-    protected void increaseBalance(double amount) {
+    protected synchronized void increaseBalance(double amount) {
         balance += amount;
     }
 
-    protected void decreaseBalance(double amount) {
+    protected synchronized void decreaseBalance(double amount) {
         balance -= amount;
     }
 }
