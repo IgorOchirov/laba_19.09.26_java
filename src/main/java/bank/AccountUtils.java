@@ -1,5 +1,6 @@
 package bank;
 
+import java.util.Comparator;
 import java.util.List;
 
 public final class AccountUtils {
@@ -8,11 +9,9 @@ public final class AccountUtils {
     }
 
     public static double totalBalance(List<? extends BankAccount> accounts) {
-        double total = 0;
-        for (BankAccount account : accounts) {
-            total += account.getBalance();
-        }
-        return total;
+        return accounts.stream()
+                .mapToDouble(BankAccount::getBalance)
+                .sum();
     }
 
     public static void addDemoDebitAccounts(List<? super DebitAccount> target) {
@@ -25,12 +24,9 @@ public final class AccountUtils {
             throw new IllegalArgumentException("Account list must not be empty");
         }
 
-        T richest = accounts.get(0);
-        for (T account : accounts) {
-            if (account.getBalance() > richest.getBalance()) {
-                richest = account;
-            }
-        }
-        return richest;
+        return accounts.stream()
+                .max(Comparator.comparingDouble(BankAccount::getBalance))
+                .orElseThrow(() -> new IllegalArgumentException("Account list must not be empty"));
     }
 }
+

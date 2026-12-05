@@ -3,6 +3,7 @@ package bank;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class BankReports {
 
@@ -17,12 +18,11 @@ public class BankReports {
     }
 
     public Map<AccountNumber, Double> totalAmountByAccount(List<Transaction> transactions) {
-        Map<AccountNumber, Double> result = new HashMap<>();
-        for (Transaction tx : transactions) {
-            AccountNumber number = tx.account();
-            double old = result.getOrDefault(number, 0.0);
-            result.put(number, old + tx.amount());
-        }
-        return result;
+        return transactions.stream()
+                .collect(Collectors.toMap(
+                        Transaction::account,
+                        Transaction::amount,
+                        Double::sum
+                ));
     }
 }
