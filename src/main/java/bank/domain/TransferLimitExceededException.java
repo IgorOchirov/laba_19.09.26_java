@@ -1,4 +1,4 @@
-package bank;
+package bank.domain;
 
 public class TransferLimitExceededException extends RuntimeException {
 

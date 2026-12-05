@@ -1,5 +1,8 @@
 package bank;
 
+import bank.domain.*;
+import bank.ports.*;
+
 /**
  * Демонстрация обработки ошибок на стороне вызывающего кода.
  */

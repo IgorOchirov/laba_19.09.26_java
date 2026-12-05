@@ -1,4 +1,4 @@
-package bank;
+package bank.domain;
 
 public record Transaction(
         Long id,

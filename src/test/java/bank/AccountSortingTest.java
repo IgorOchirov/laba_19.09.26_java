@@ -1,5 +1,8 @@
 package bank;
 
+import bank.domain.*;
+import bank.ports.*;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

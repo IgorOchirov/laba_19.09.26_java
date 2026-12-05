@@ -1,5 +1,8 @@
 package bank;
 
+import bank.domain.*;
+import bank.ports.*;
+
 public class GenericsDemo {
 
     public static void main(String[] args) {

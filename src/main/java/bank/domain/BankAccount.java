@@ -1,4 +1,4 @@
-package bank;
+package bank.domain;
 
 public abstract class BankAccount implements Identifiable<AccountNumber> {
 

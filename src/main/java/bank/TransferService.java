@@ -1,5 +1,8 @@
 package bank;
 
+import bank.domain.*;
+import bank.ports.*;
+
 public class TransferService {
 
     private static final double TRANSFER_LIMIT = 50_000;

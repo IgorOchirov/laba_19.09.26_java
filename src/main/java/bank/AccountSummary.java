@@ -1,5 +1,8 @@
 package bank;
 
+import bank.domain.*;
+import bank.ports.*;
+
 /**
  * Этап 6: проекция счёта для отображения клиенту.
  */

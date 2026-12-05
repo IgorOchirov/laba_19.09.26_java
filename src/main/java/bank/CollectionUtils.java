@@ -1,5 +1,8 @@
 package bank;
 
+import bank.domain.*;
+import bank.ports.*;
+
 import java.util.List;
 
 public final class CollectionUtils {
