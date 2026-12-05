@@ -2,6 +2,8 @@ package bank;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -153,6 +155,39 @@ class BankServiceTest {
                         () -> bank.transfer(fromNumber, toNumber, 5_000)),
                 () -> assertEquals(1_000, bank.findAccount(fromNumber).getBalance(), 0.0001),
                 () -> assertEquals(2_000, bank.findAccount(toNumber).getBalance(), 0.0001)
+        );
+    }
+
+    @Test
+    void findAccountsReturnsOnlyMatchingAccounts() {
+        Repository<AccountNumber, BankAccount> accounts = new InMemoryRepository<>();
+        BankService bank = bankService(accounts);
+        bank.openAccount(new DebitAccount(new AccountNumber("1111111111"), "Ivan", 10_000));
+        bank.openAccount(new DebitAccount(new AccountNumber("2222222222"), "Petr", 1_000));
+        bank.openAccount(new DebitAccount(new AccountNumber("3333333333"), "Sidor", 7_000));
+
+        List<BankAccount> found = bank.findAccounts(account -> account.getBalance() >= 5_000);
+
+        assertAll(
+                () -> assertEquals(2, found.size()),
+                () -> assertEquals("1111111111", found.get(0).getNumber().value()),
+                () -> assertEquals("3333333333", found.get(1).getNumber().value())
+        );
+    }
+
+    @Test
+    void findAccountsReturnsNewListInsteadOfInternalStorage() {
+        Repository<AccountNumber, BankAccount> accounts = new InMemoryRepository<>();
+        BankService bank = bankService(accounts);
+        bank.openAccount(new DebitAccount(new AccountNumber("1111111111"), "Ivan", 10_000));
+        bank.openAccount(new DebitAccount(new AccountNumber("2222222222"), "Petr", 1_000));
+
+        List<BankAccount> found = bank.findAccounts(account -> true);
+        found.clear();
+
+        assertAll(
+                () -> assertEquals(2, accounts.size()),
+                () -> assertEquals(2, bank.findAccounts(account -> true).size())
         );
     }
 
