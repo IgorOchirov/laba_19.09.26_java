@@ -91,4 +91,34 @@ public class BankService {
                 account.getBalance()
         );
     }
+
+    public List<BankAccount> richestFirst() {
+        return accounts.findAll().stream()
+                .sorted(Comparator
+                        .comparingDouble(BankAccount::getBalance)
+                        .reversed())
+                .toList();
+    }
+
+    public List<BankAccount> sortedByNumber() {
+        return accounts.findAll().stream()
+                .sorted(Comparator.comparing(account -> account.getId().value()))
+                .toList();
+    }
+
+    public List<BankAccount> sortedByTypeThenBalance() {
+        return accounts.findAll().stream()
+                .sorted(Comparator
+                        .comparing((BankAccount account) -> account.getClass().getSimpleName())
+                        .thenComparingDouble(BankAccount::getBalance))
+                .toList();
+    }
+
+    public List<BankAccount> sortedByOwnerThenNumber() {
+        return accounts.findAll().stream()
+                .sorted(Comparator
+                        .comparing(BankAccount::getOwner)
+                        .thenComparing(account -> account.getId().value()))
+                .toList();
+    }
 }
