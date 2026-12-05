@@ -33,6 +33,10 @@ public class TransferService {
         this.transactionJournal = transactionJournal;
     }
 
+    public boolean isBlocked(BankAccount account) {
+        return blockedAccounts.isBlocked(account.getId());
+    }
+
     public void transfer(BankAccount from, BankAccount to, double amount) {
         // всё проверяем до любых изменений балансов
         if (from == null || to == null) {
