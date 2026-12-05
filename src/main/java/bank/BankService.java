@@ -1,5 +1,8 @@
 package bank;
 
+import bank.adapters.RepositoryAccountAdapter;
+import bank.application.AccountService;
+import bank.application.TransferApplicationService;
 import bank.domain.*;
 import bank.ports.*;
 
@@ -14,6 +17,8 @@ public class BankService {
 
     private final Repository<AccountNumber, BankAccount> accounts;
     private final TransferService transferService;
+    private final AccountService accountService;
+    private final TransferApplicationService transferApplicationService;
 
     public BankService(
             Repository<AccountNumber, BankAccount> accounts,
@@ -26,33 +31,26 @@ public class BankService {
         }
         this.accounts = accounts;
         this.transferService = transferService;
+        AccountRepository accountRepository = new RepositoryAccountAdapter(accounts);
+        this.accountService = new AccountService(accountRepository);
+        this.transferApplicationService =
+                new TransferApplicationService(accountRepository, transferService);
     }
 
     public void openAccount(BankAccount account) {
-        if (account == null) {
-            throw new IllegalArgumentException("Account must not be null");
-        }
-        accounts.save(account);
+        accountService.open(account);
     }
 
     public BankAccount findAccount(AccountNumber number) {
-        return accounts.findById(number);
+        return accountService.find(number).orElse(null);
     }
 
     public boolean closeAccount(AccountNumber number) {
-        return accounts.deleteById(number);
+        return accountService.close(number);
     }
 
     public void transfer(AccountNumber fromNumber, AccountNumber toNumber, double amount) {
-        BankAccount from = accounts.findById(fromNumber);
-        BankAccount to = accounts.findById(toNumber);
-        if (from == null) {
-            throw new IllegalArgumentException("Source account not found");
-        }
-        if (to == null) {
-            throw new IllegalArgumentException("Recipient account not found");
-        }
-        transferService.transfer(from, to, amount);
+        transferApplicationService.transfer(fromNumber, toNumber, amount);
     }
 
     public List<BankAccount> findAccounts(Predicate<? super BankAccount> condition) {
