@@ -2,6 +2,7 @@ package bank.concurrent;
 
 import bank.domain.AccountNumber;
 import bank.domain.BankAccount;
+import bank.domain.InsufficientFundsException;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -23,6 +24,49 @@ import java.util.concurrent.atomic.AtomicInteger;
  * обновления из клиентских потоков не теряются.</p>
  */
 public class ConcurrentBank {
+
+    /**
+     * Причина, по которой перевод не был выполнен. Нужна диспетчеру заявок,
+     * чтобы отличать бизнес-отказ от технической ошибки.
+     */
+    public enum TransferFailure {
+        NONE,
+        NULL_ACCOUNT,
+        SAME_ACCOUNT,
+        INVALID_AMOUNT,
+        UNKNOWN_ACCOUNT,
+        INSUFFICIENT_FUNDS,
+        TECHNICAL_ERROR
+    }
+
+    /**
+     * Подробный итог одной попытки перевода.
+     */
+    public record TransferExecution(TransferFailure failure, String message) {
+
+        public TransferExecution {
+            Objects.requireNonNull(failure, "Failure must not be null");
+            Objects.requireNonNull(message, "Message must not be null");
+        }
+
+        public boolean success() {
+            return failure == TransferFailure.NONE;
+        }
+    }
+
+    /**
+     * Согласованный снимок одного счёта.
+     */
+    public record AccountSnapshot(
+            AccountNumber number,
+            String owner,
+            double balance) {
+
+        public AccountSnapshot {
+            Objects.requireNonNull(number, "Number must not be null");
+            Objects.requireNonNull(owner, "Owner must not be null");
+        }
+    }
 
     private static final Comparator<BankAccount> ACCOUNT_ORDER =
             Comparator.comparing(account -> account.getId().value());
@@ -76,44 +120,56 @@ public class ConcurrentBank {
             AccountNumber fromNumber,
             AccountNumber toNumber,
             double amount) {
+        return transferDetailed(fromNumber, toNumber, amount).success();
+    }
+
+    /**
+     * Атомарный перевод с подробной причиной отказа. Счётчики попыток
+     * обновляются здесь же, поэтому {@link #transfer} и этот метод можно
+     * использовать взаимозаменяемо.
+     */
+    public TransferExecution transferDetailed(
+            AccountNumber fromNumber,
+            AccountNumber toNumber,
+            double amount) {
         totalAttempts.incrementAndGet();
 
-        boolean success;
+        TransferFailure failure;
         try {
-            success = doTransfer(fromNumber, toNumber, amount);
-        } catch (RuntimeException failure) {
-            success = false;
+            failure = doTransfer(fromNumber, toNumber, amount);
+        } catch (RuntimeException technicalError) {
+            failure = TransferFailure.TECHNICAL_ERROR;
         }
 
-        if (success) {
+        if (failure == TransferFailure.NONE) {
             successfulTransfers.incrementAndGet();
         } else {
             failedTransfers.incrementAndGet();
         }
-        return success;
+        return new TransferExecution(failure, messageFor(failure));
     }
 
-    private boolean doTransfer(
+    private TransferFailure doTransfer(
             AccountNumber fromNumber,
             AccountNumber toNumber,
             double amount) {
         if (fromNumber == null || toNumber == null) {
-            return false;
+            return TransferFailure.NULL_ACCOUNT;
         }
         if (fromNumber.equals(toNumber)) {
-            return false;
+            return TransferFailure.SAME_ACCOUNT;
         }
         if (!Double.isFinite(amount) || amount <= 0) {
-            return false;
+            return TransferFailure.INVALID_AMOUNT;
         }
 
         BankAccount from = findAccount(fromNumber);
         BankAccount to = findAccount(toNumber);
         if (from == null || to == null) {
-            return false;
+            return TransferFailure.UNKNOWN_ACCOUNT;
         }
         if (from.getId().equals(to.getId())) {
-            return false;
+            return TransferFailure.SAME_ACCOUNT;
         }
 
         BankAccount first = ACCOUNT_ORDER.compare(from, to) <= 0 ? from : to;
@@ -121,7 +177,11 @@ public class ConcurrentBank {
 
         synchronized (first) {
             synchronized (second) {
-                from.withdraw(amount);
+                try {
+                    from.withdraw(amount);
+                } catch (InsufficientFundsException insufficientFunds) {
+                    return TransferFailure.INSUFFICIENT_FUNDS;
+                }
                 try {
                     to.deposit(amount);
                 } catch (RuntimeException failure) {
@@ -129,9 +189,21 @@ public class ConcurrentBank {
                     from.deposit(amount);
                     throw failure;
                 }
-                return true;
+                return TransferFailure.NONE;
             }
         }
+    }
+
+    private static String messageFor(TransferFailure failure) {
+        return switch (failure) {
+            case NONE -> "Transfer completed";
+            case NULL_ACCOUNT -> "Source and target accounts are required";
+            case SAME_ACCOUNT -> "Source and target accounts must differ";
+            case INVALID_AMOUNT -> "Amount must be a positive finite number";
+            case UNKNOWN_ACCOUNT -> "Account not found";
+            case INSUFFICIENT_FUNDS -> "Insufficient funds";
+            case TECHNICAL_ERROR -> "Technical error during transfer";
+        };
     }
 
     /**
@@ -139,18 +211,40 @@ public class ConcurrentBank {
      * что и при переводе, поэтому монитор не видит промежуточное состояние.
      */
     public double totalBalance() {
-        List<BankAccount> snapshot = accountsSnapshot();
-        snapshot.sort(ACCOUNT_ORDER);
-        return totalBalanceLocked(snapshot, 0);
+        double total = 0.0;
+        for (AccountSnapshot account : consistentSnapshot()) {
+            total += account.balance();
+        }
+        return total;
     }
 
-    private double totalBalanceLocked(List<BankAccount> snapshot, int index) {
+    /**
+     * Атомарный снимок всех счетов. Счета блокируются в глобальном порядке,
+     * поэтому сумма снимка всегда согласована с переводами.
+     */
+    public List<AccountSnapshot> consistentSnapshot() {
+        List<BankAccount> snapshot = accountsSnapshot();
+        snapshot.sort(ACCOUNT_ORDER);
+
+        List<AccountSnapshot> result = new ArrayList<>(snapshot.size());
+        collectSnapshot(snapshot, 0, result);
+        return List.copyOf(result);
+    }
+
+    private void collectSnapshot(
+            List<BankAccount> snapshot,
+            int index,
+            List<AccountSnapshot> result) {
         if (index == snapshot.size()) {
-            return 0.0;
+            return;
         }
         BankAccount account = snapshot.get(index);
         synchronized (account) {
-            return account.getBalance() + totalBalanceLocked(snapshot, index + 1);
+            result.add(new AccountSnapshot(
+                    account.getId(),
+                    account.getOwner(),
+                    account.getBalance()));
+            collectSnapshot(snapshot, index + 1, result);
         }
     }
 
