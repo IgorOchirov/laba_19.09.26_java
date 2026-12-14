@@ -21,10 +21,13 @@ public record TransactionDto(
         String account = transaction.account() == null
                 ? ""
                 : transaction.account().value();
+        String counterparty = transaction.counterparty() == null
+                ? ""
+                : transaction.counterparty().value();
         return new TransactionDto(
                 transaction.id() == null ? 0L : transaction.id(),
                 account,
-                "",
+                counterparty,
                 transaction.amount(),
                 transaction.status() == null ? "" : transaction.status().name()
         );

@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: bank
+      POSTGRES_USER: bank
+      # Это учебный пароль по умолчанию. Для реальной БД задайте
+      # BANK_DB_PASSWORD в окружении и не коммитьте секреты.
+      POSTGRES_PASSWORD: ${BANK_DB_PASSWORD:-bank}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - bank_data:/var/lib/postgresql/data
+      - ./src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bank -d bank"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  bank_data:
